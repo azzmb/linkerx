@@ -1,29 +1,12 @@
 ---
-layout: home
-
-hero:
-  name: LinkerX
-  text: 基于 gost 的转发面板
-  tagline: 一款功能一般，随时断更的流量转发面板
-  
-  actions:
-    - theme: brand
-      text: 快速开始
-      link: /getting-started
-    - theme: brand
-      text: Impart 交流群
-      link: https://t.me/Impart_Chat
-features:
-  - icon: 📝
-    title: 特色
-    details: 没有特色
-  - icon: 🔧
-    title: 技术说明
-    details: 作者是个菜逼，也不知道用了什么，反正用得上的都用了
-  - icon: 🔑
-    title: 授权
-    details: 使用需要作者授权，不建议使用
-  - icon: 🚀
-    title: 转发速度
-    details: 快不快由gost决定
+layout: false
+title: LinkerX 流量转发面板
+titleTemplate: false
+search: false
 ---
+
+<script setup>
+import Home from './.vitepress/theme/Home.vue'
+</script>
+
+<Home />

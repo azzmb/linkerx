@@ -1,69 +1,39 @@
-# 简单介绍
+---
+description: 安装 LinkerX，接入一台 Linux 主机，用一条 TCP 规则验证转发。
+---
 
-LinkerX 是一个基于 gost 的流量转发面板。
-
-就是一个用来管理 [gost](https://gost.run/) 转发工具的面板
-
-- 基于 gost 转发工具
-- 转发链、端口转发
-- 用户管理
-- 流量统计
-- 服务器监控
-- 需要授权
-
-# 演示站
-[演示站点击](https://demo.linkerx.org/)
-- 账号：admin
-- 密码：FA97556F-B5D4-4F17-8BF3-5E5A89757AAC
 # 快速开始
 
-帮助你快速开始使用 LinkerX。
+先用一台主机做直连转发。客户端连接入口主机的端口，主机再把请求转给你的服务。跑通这条路径后，再按需添加中继和出口。
 
-有问题找 AI 解决。
+已有面板账号和可用主机？直接从[创建转发](#forward)开始。
 
-## 系统要求
+## 1. 安装面板 {#install}
 
-我也不知道最低配置是什么，别问我，你挑个配置高的装吧
+在面板服务器上运行[在线安装命令](./panel/install.md#online)。用安装器输出的地址和账号登录，确认[授权已激活](./panel/settings.md#license)。
 
-硬要的话，参考下面吧：
+## 2. 接入主机 {#connect}
 
-- 2G 内存
-- 2 核 CPU
-- IPv4 和 IPv6 双栈网络连接（不强制）
+进入 **服务器管理 → 主机管理 → 添加服务器**，添加「华东入口」，预留 `20000–20999`。按[安装 Agent](./agent/install.md)在对应节点部署，等面板显示主机在线、GOST 运行中后继续。
 
-## 一键安装
-⚠️ 自己安装好 docker 后，再安装 LinkerX
-```bash
-# 安装前请确保系统时间准确，建议使用 chrony
-# Debian / Ubuntu
-apt install chrony -y
+## 3. 创建转发 {#forward}
 
-# CentOS / RHEL
-yum install chrony -y
+打开 **端口转发 → 创建转发**。以下示例假设你已有一个可以从入口主机访问的 HTTP 服务。将示例域名替换为实际服务地址。
 
-# 立即强制同步时间
-chronyc makestep
-```
+| 表单字段 | 示例 | 填写说明 |
+| --- | --- | --- |
+| 名称 | 网站服务 | 方便在列表中识别 |
+| 选择隧道 | 华东入口 | 选刚接入的主机，保持「多链负载」关闭 |
+| 协议 | TCP | 与目标服务使用的传输协议一致 |
+| 入口端口 | `20080` | 选范围内的空闲端口，留空可自动分配 |
+| 目标地址 | `web.example.com:80` | 只填域名或 IP 和端口，省略 `http://` |
 
-```bash
-# 提前准备好授权
-bash <(curl https://raw.githubusercontent.com/azzmb/linkerx-agent/main/install.sh)
-```
+点击 **创建转发**，确认规则已启用。检查入口主机防火墙与云安全组是否允许预期客户端访问这个 TCP 端口。
 
-## 卸载 agent
-```bash
-systemctl stop linkerx-agent
-systemctl disable linkerx-agent
-systemctl stop linkerx-gost
-systemctl disable linkerx-gost
-rm -f /etc/systemd/system/linkerx-agent.service /etc/systemd/system/linkerx-gost.service
-systemctl daemon-reload
-rm -rf /etc/linkerx
-```
+## 验证连接 {#verify}
 
-## 端口说明
-| 端口 | 协议 | 说明 | 可配置 |
-| --- | --- | --- | --- |
-| 6443 | TCP | 前端界面端口 | ❌ |
-| 6080 | TCP | agent和后端通信端口 | ❌ |
+在转发列表中点击 **IP:端口**，复制实际入口地址。假设复制到的是 `edge.example.com:20080`，在客户端浏览器访问 `http://edge.example.com:20080`。若目标服务要求特定域名，请用支持指定 Host 的客户端测试。
 
+看到目标服务预期的响应后，回到面板查看该规则的已用流量。若连接失败，打开规则的 **诊断与测速**，按[故障排查表](./troubleshooting.md)逐项检查。
+
+下一步可以[创建多跳转发链](./features/chains.md)，或[为其他用户分配线路](./features/users.md)。

@@ -34,4 +34,4 @@ description: 按控制面板、Agent 节点、主机与转发配置、监控与�
 - [用户与用户组](./features/users.md) 批量建号、两步验证、限速与用户组权限
 - [流量计费与套餐](./features/billing.md) 计费方向、套餐限速、自动续费与批量运维
 - [批量操作与运维审计](./features/audit.md) 批量执行任务、两步验证与节点回执查询
-- [常见问题](./troubleshooting.md) 应急重置密码/MFA、排查离线、端口冲突和连接超时
+- [常见问题](./troubleshooting.md) 账号解锁与应急重置密码/MFA、排查离线、端口冲突和连接超时

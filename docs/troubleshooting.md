@@ -1,5 +1,5 @@
 ---
-description: 排查 LinkerX 面板无法访问、忘记密码或丢失 MFA、Agent 离线、端口冲突、连接超时及流量偏差等常见问题。
+description: 排查 LinkerX 面板无法访问、账号被锁定、忘记密码或丢失 MFA、Agent 离线、端口冲突、连接超时及流量偏差等常见问题。
 ---
 
 # 常见问题
@@ -12,22 +12,60 @@ description: 排查 LinkerX 面板无法访问、忘记密码或丢失 MFA、Age
 - **能登录却无法创建规则**。先看管理员仪表盘的授权状态，再检查用户组、流量有效期、套餐订阅状态和规则上限。首次安装未填授权时，按[激活授权](./panel/settings.md#license)补充。
 - **升级提示找不到面板**。检查 `INSTALL_DIR` 指向原有 `docker-compose.yml` 所在目录，确认选择「仅升级」。
 
-## 忘记密码或丢失两步验证（MFA） {#emergency-reset}
+## 账号被锁定、忘记密码或丢失两步验证（MFA） {#emergency-reset}
 
-在面板服务器的安装目录（默认 `/opt/LinkerX`）下，可直接通过运行中的后端容器对管理员或普通用户执行应急重置。密码仅支持系统随机生成 16 位强密码并在终端输出，执行后目标用户所有既有登录会话会立即失效：
+出于安全限制，**管理员账号不支持通过网页端解锁或重置密码**，需要通过 SSH 登录面板服务器，在安装目录（默认 `/opt/LinkerX`）下通过运行中的 `backend` 容器执行后端应急命令。以下命令同样适用于普通用户（将 `admin` 替换为目标用户名即可）。
+
+### 仅解锁账号（保留原密码与两步验证）
+
+连续输错密码或验证码导致账号被临时锁定，但仍记得密码且两步验证正常时执行：
 
 ```bash
-# 重置指定用户密码（自动生成 16 位随机强密码）
+cd /opt/LinkerX
+docker compose exec backend linkerx-backend unlock-admin -u admin
+```
+
+该命令仅清零失败次数、锁定截止时间与进行中的 MFA 登录挑战，不修改密码，也不会关闭两步验证。
+
+### 忘记密码：重置密码（同时自动解锁）
+
+忘记登录密码（无论当前是否已被锁定）时执行：
+
+```bash
+cd /opt/LinkerX
 docker compose exec backend linkerx-backend reset-password -u admin
+```
 
-# 重置密码并同时清除两步验证（MFA）
+密码仅支持系统随机生成 16 位强密码并在终端输出（不支持传入自定义密码）。执行后会**同时解除账号锁定**，并使该账号所有既有登录会话立即失效。
+
+### 忘记密码且丢失两步验证（MFA）
+
+同时忘记密码且丢失验证器与恢复码时，追加 `-clear-mfa` 一次性重置：
+
+```bash
+cd /opt/LinkerX
 docker compose exec backend linkerx-backend reset-password -u admin -clear-mfa
+```
 
-# 仅清除指定用户的两步验证（MFA）
+执行后会生成新的 16 位随机强密码、清除两步验证绑定、**同时解除账号锁定**并使既有登录会话失效。
+
+### 记得密码、仅丢失两步验证（MFA）
+
+仍记得密码，但丢失验证器且无恢复码时，可只重置 MFA：
+
+```bash
+cd /opt/LinkerX
 docker compose exec backend linkerx-backend reset-mfa -u admin
 ```
 
-登录后请尽快修改密码并重新绑定两步验证。
+执行后会清除指定用户的两步验证绑定，**同样会顺带解除账号锁定**并使既有登录会话失效，原密码保持不变。
+
+::: tip 锁定策略与 IP 限流说明
+- 连续密码或 MFA 验证失败会触发递增锁定（第 5 至 10+ 次分别锁定 1 分钟、5 分钟、15 分钟、1 小时、3 小时、8 小时；连续 24 小时无失败后自动清零）。
+- 同一来源 IP 在 5 分钟内连续失败达 30 次会触发内存级限流（提示「登录尝试过于频繁，请 5 分钟后再试」）。若同时命中 IP 限流，可等待 5 分钟、更换访问 IP，或在安装目录执行 `docker compose restart backend` 清空内存计数。
+:::
+
+登录后请尽快修改密码，并在清除了两步验证的情况下重新绑定。
 
 ## Agent 一直离线 {#offline}
 
